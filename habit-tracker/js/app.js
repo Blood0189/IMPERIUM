@@ -24,6 +24,7 @@ const EXAMPLES = ['Wake up early', 'Meditation', 'Gym', 'Cold shower', 'Deep wor
 const ALL = [0, 1, 2, 3, 4, 5, 6];
 const CATS = ['Education', 'Personal Development', 'Health and Fitness', 'Financial Growth', 'Productivity', 'Other'];
 function migrate(d) { // fills in fields added by newer versions, so old saved data keeps working
+  d.habits = Array.isArray(d.habits) ? d.habits : []; // the cloud drops empty lists
   d.log = d.log && typeof d.log === 'object' ? d.log : {};
   d.prefs = Object.assign({ remind: true }, d.prefs); d.notified = d.notified || {}; d.mood = d.mood || {}; d.missions = d.missions || []; d.activity = d.activity || []; d.focus = d.focus || {};
   d.habits.forEach(h => { h.days = Array.isArray(h.days) && h.days.length ? h.days : [...ALL]; h.cat = h.cat || 'Other'; h.desc = h.desc || ''; h.time = h.time || ''; h.rt = h.rt || ''; h.remind = !!h.remind; });
@@ -34,7 +35,7 @@ function load() {
   return migrate({ habits: EXAMPLES.map((name, i) => ({ id: 'h' + i, name, start: fmt(monthStart) })), log: {} });
 }
 const logAct = x => { data.activity.unshift({ t: Date.now(), x }); data.activity.length = Math.min(data.activity.length, 40); };
-const save = (touch = true) => { if (touch) data.updated = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+const save = (touch = true) => { if (touch) { data.updated = Date.now(); syQueue(); } try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
 const data = load();
 const ui = { tab: 'dashboard', week: mondayOf(today), month: monthStart, sel: TODAY, out: [], outT: '', outAt: 0, pv: 'b', anim: true, wsel: null };
 
@@ -487,11 +488,87 @@ function tick() {
   const c = $('#fclock'); if (c) { c.textContent = mmss(fo.left); $('#fring').setAttribute('stroke-dasharray', `${(1 - fo.left / (fo.len * 60)) * 100} 100`); }
 }
 
+/* ---------- Sync across devices (optional) ----------
+   Keeps one copy of your data in YOUR free Firebase Realtime Database (REST API, no extra library).
+   Rule: the copy with the newest "updated" time wins. Every change is uploaded; other devices download it live. */
+const SYK = 'imperium-sync';
+let sy = null; try { sy = JSON.parse(localStorage.getItem(SYK)); } catch (e) {}
+let syStat = sy ? 'Connecting\u2026' : 'Not connected', syES = null, syTimer = 0, syBusy = false;
+const syUrl = () => `${sy.url.replace(/\/+$/, '')}/sync/${sy.code}.json`;
+const syMsg = t => { syStat = t; const e = $('#sstat'); if (e) e.textContent = t; };
+const syErr = e => /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'Offline \u00b7 will sync when connected' : e.message;
+function applyRemote(d) { // replace this device's data with the cloud copy (keeps its timestamp)
+  Object.keys(data).forEach(k => delete data[k]); Object.assign(data, migrate(d));
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  render();
+}
+async function syPush() {
+  const r = await fetch(syUrl(), { method: 'PUT', body: JSON.stringify(data) });
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Permission denied \u00b7 check your Firebase rules' : 'Server error ' + r.status);
+}
+async function syPull(first) {
+  if (!sy || syBusy) return; syBusy = true;
+  try {
+    const r = await fetch(syUrl());
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Permission denied \u00b7 check your Firebase rules' : 'Server error ' + r.status);
+    const d = await r.json(), mine = data.updated || 0, theirs = (d && d.updated) || 0;
+    let useCloud = theirs > mine;
+    if (d && first && mine && theirs !== mine) useCloud = confirm('This device and the cloud both already have data.\n\nOK = use the CLOUD data (replaces this device).\nCancel = upload THIS device\u2019s data instead.');
+    if (d && useCloud) applyRemote(d); else if (!d || mine !== theirs) await syPush();
+    syMsg('Synced \u00b7 ' + hhmm(Date.now()));
+  } catch (e) { syMsg(syErr(e)); }
+  syBusy = false;
+}
+function syQueue() { // upload shortly after a change
+  if (!sy) return; clearTimeout(syTimer);
+  syTimer = setTimeout(async () => { try { await syPush(); syMsg('Synced \u00b7 ' + hhmm(Date.now())); } catch (e) { syMsg(syErr(e)); } }, 700);
+}
+function syLive() { // the database tells us the moment another device changes something
+  if (syES) syES.close(); syES = null; if (!sy || !window.EventSource) return;
+  const go = () => { clearTimeout(syLive.t); syLive.t = setTimeout(() => syPull(false), 300); };
+  syES = new EventSource(syUrl()); syES.addEventListener('put', go); syES.addEventListener('patch', go);
+}
+function syAct(k) {
+  const code = () => [...crypto.getRandomValues(new Uint8Array(30))].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+  if (k === 'new') { $('#sy-code').value = code(); return; }
+  if (k === 'on') {
+    const url = $('#sy-url').value.trim(), c = $('#sy-code').value.trim();
+    if (!/^https?:\/\/[^\s]+$/.test(url)) return msg('Paste your Firebase database URL (it starts with https://).');
+    if (!/^[A-Za-z0-9_-]{20,}$/.test(c)) return msg('The sync code needs at least 20 letters or numbers. Press NEW CODE, or paste the code from your other device.');
+    msg(''); sy = { url, code: c }; localStorage.setItem(SYK, JSON.stringify(sy)); syStat = 'Connecting\u2026'; render(); syLive(); syPull(true); return;
+  }
+  if (k === 'now') { syMsg('Syncing\u2026'); syPull(false); return; }
+  if (k === 'link') {
+    const link = location.href.split('#')[0] + '#sync=' + encodeURIComponent(btoa(JSON.stringify(sy)));
+    (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => msg('Link copied. Open it on your other device.'), () => prompt('Copy this link and open it on your other device:', link)); return;
+  }
+  if (k === 'off' && confirm('Stop syncing on this device? Your data stays here and in the cloud.')) { if (syES) syES.close(); sy = null; localStorage.removeItem(SYK); syStat = 'Not connected'; render(); }
+}
+function syCard() {
+  if (sy) return `<div class="card"><h2>Sync across devices <span>ON</span></h2><p id="sstat">${esc(syStat)}</p><p class="mu fine">Database: ${esc(sy.url)}<br>Sync code: ${esc(sy.code.slice(0, 4))}\u2026${esc(sy.code.slice(-3))}</p>
+    <div class="act2"><button class="ghost" data-sy="now">Sync now</button><button class="ghost" data-sy="link">Copy link for another device</button><button class="ghost" data-sy="off">Disconnect</button></div>
+    <p class="mu fine">Anyone with the link or code can read and change your data, so keep it private. If two devices change things at the same moment while offline, the newest change wins.</p></div>`;
+  return `<div class="card"><h2>Sync across devices <span>OFF</span></h2><p class="mu">Keep habits, missions and progress identical on your phone and laptop. It needs a free Firebase Realtime Database.</p>
+    <label class="sl">Database URL<input id="sy-url" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off"></label>
+    <label class="sl">Sync code<input id="sy-code" placeholder="press NEW CODE, or paste the code from your other device" autocomplete="off"></label>
+    <div class="act2"><button class="ghost" data-sy="new">New code</button><button class="btn" data-sy="on">Connect</button></div></div>`;
+}
+function syBoot() {
+  const m = location.hash.match(/^#sync=(.+)$/); let joined = false;
+  if (m) { // opened from "Copy link for another device"
+    try { const c = JSON.parse(atob(decodeURIComponent(m[1]))); if (c.url && c.code) { sy = c; localStorage.setItem(SYK, JSON.stringify(c)); joined = true; } } catch (e) {}
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  addEventListener('online', () => syPull(false)); setInterval(() => syPull(false), 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syPull(false); });
+  if (sy) { syLive(); syPull(joined); }
+}
+
 function settings() {
   const ok = 'Notification' in window, perm = ok ? Notification.permission : 'unsupported';
   const note = { granted: 'Allowed. Reminders only fire while this app is open in a browser tab or window; a closed app cannot notify you.', denied: 'Blocked. Allow notifications for this site in your browser settings to use reminders.', default: 'Not enabled yet.', unsupported: 'This browser does not support notifications, so reminders cannot fire here.' }[perm];
   const rem = data.habits.filter(h => h.remind);
-  return `<div class="card"><h2>Reminders</h2><p>${note}</p>
+  return `${syCard()}<div class="card"><h2>Reminders</h2><p>${note}</p>
     <label class="chk"><input type="checkbox" id="prem" ${data.prefs.remind ? 'checked' : ''}> Reminders on</label>
     <div class="act2"><button class="ghost" data-act="perm" ${perm === 'default' ? '' : 'disabled'}>Enable notifications</button><button class="ghost" data-act="test" ${perm === 'granted' ? '' : 'disabled'}>Send test</button></div>
     ${rem.length ? rem.map(h => `<div class="li two"><span>${esc(h.name)}</span><span class="mu">${h.rt}</span><button class="ghost" data-edit="${h.id}">Edit</button></div>`).join('') : '<p class="empty">No habit has a reminder yet. Turn one on in a habit\u2019s Edit dialog.</p>'}</div>
@@ -536,7 +613,7 @@ function render() {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-nav],[data-edit],[data-del],[data-sel],[data-act],[data-mood],[data-cmd],[data-pv],[data-mdel],[data-focus],[data-wd],.cell,.c2,.chip2'); if (!t) return;
+  const t = e.target.closest('[data-tab],[data-nav],[data-edit],[data-del],[data-sel],[data-act],[data-mood],[data-cmd],[data-pv],[data-sy],[data-mdel],[data-focus],[data-wd],.cell,.c2,.chip2'); if (!t) return;
   const d = t.dataset; msg('');
   if (d.tab) { ui.tab = d.tab; ui.anim = true; }
   else if (d.nav) {
@@ -549,6 +626,7 @@ document.addEventListener('click', e => {
   else if (d.wd) ui.wsel = +d.wd;
   else if (d.cmd) { ui.out = runCmd(d.cmd); ui.outT = d.cmd; ui.outAt = Date.now(); ui.pv = 'r'; }
   else if (d.pv) ui.pv = d.pv;
+  else if (d.sy) { syAct(d.sy); return; }
   else if (d.mdel) { if (confirm('Delete this mission?')) { data.missions = data.missions.filter(m => m.id !== d.mdel); save(); } }
   else if (d.focus) focusAct(d.focus);
   else if (d.act) { act(d.act); return; }
@@ -590,4 +668,5 @@ tick(); setInterval(tick, 1000);
 $('#more').onclick = () => openForm();
 setInterval(checkReminders, 30000); checkReminders();
 render();
+syBoot();
 })();

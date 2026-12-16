@@ -429,3 +429,5 @@ dialog[data-s=m]{border-color:transparent;background:linear-gradient(#0a0a0d,#0a
   #side #add{flex-direction:row;flex-wrap:wrap}#side #add input{flex:1 1 100%;width:auto;min-width:0}#side #add button{flex:1 1 0;width:auto;white-space:nowrap}
 }
 html.nt *,html.nt *::before,html.nt *::after{transition:none!important}
+.sl{display:block;color:var(--mu);font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}.sl input{display:block;width:100%;margin-top:4px;background:#000;border:1px solid var(--line);border-radius:3px;padding:8px 10px;color:var(--tx);text-transform:none;letter-spacing:0;font-size:13px}
+#sstat{color:var(--glow)}
