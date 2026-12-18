@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>IMPERIUM · Personal AI Command System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#050505">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0"><stop offset=".38" stop-color="#F21E3C"/><stop offset=".62" stop-color="#168BFF"/></linearGradient>
+      <linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="210" y2="0"><stop offset=".4" stop-color="#F21E3C"/><stop offset=".6" stop-color="#168BFF"/></linearGradient></defs>
+    <symbol id="snake" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="47" fill="none" stroke="url(#lg)" stroke-opacity=".55" stroke-width="1.5"/><circle cx="50" cy="50" r="44" fill="none" stroke="url(#lg)" stroke-width="1" stroke-dasharray="3 3"/>
+      <path d="M66 24C34 22 30 46 50 49C70 52 68 76 36 76" fill="none" stroke="url(#lg)" stroke-width="9" stroke-linecap="round"/>
+      <path d="M66 24C34 22 30 46 50 49C70 52 68 76 36 76" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M36 76C30 77 26 74 25 69" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="68" cy="23" rx="9" ry="6.5" transform="rotate(-20 68 23)" fill="url(#lg)"/><circle cx="70" cy="21" r="1.6" fill="#050505"/>
+      <path d="M76 25l8 2M76 25l7 5" stroke="url(#lg)" stroke-width="1.2" stroke-linecap="round"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></symbol><symbol id="i-habits" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="i-week" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/></symbol><symbol id="i-mission" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></symbol><symbol id="i-goal" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></symbol><symbol id="i-focus" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 21h4"/></symbol><symbol id="i-food" viewBox="0 0 24 24"><path d="M6 3v7a2 2 0 004 0V3M8 3v18M17 3c-2.2 1.6-3 4-3 7h3v11"/></symbol></svg>
+  <div id="boot"><svg class="logo big-logo" aria-hidden="true"><use href="#snake"/></svg><h1>IMPERIUM</h1><p>INITIALIZING PERSONAL AI COMMAND SYSTEM</p><div class="bl"><i></i></div></div>
+  <div class="app">
+    <header id="top">
+      <div class="brand"><svg class="logo" aria-hidden="true"><use href="#snake"/></svg><div><h1>IMPERIUM</h1><p>PERSONAL AI COMMAND SYSTEM</p></div></div>
+      <div class="status"><span class="dot"></span><span id="sys">SYSTEM ONLINE</span></div>
+      <div class="clock"><b id="clock"></b><span id="today"></span></div>
+      <button class="ghost" id="bell" data-tab="settings" title="Notification settings" aria-label="Notification settings"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg><span id="pip" class="pip"></span>ALERTS</button>
+      <button class="ghost" data-tab="settings" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg>SETTINGS</button>
+    </header>
+    <aside id="side">
+      <nav id="tabs">
+        <button data-tab="dashboard"><svg class="ico" aria-hidden="true"><use href="#i-dash"/></svg>Dashboard</button>
+        <button data-tab="habits"><svg class="ico" aria-hidden="true"><use href="#i-habits"/></svg>Habits</button>
+        <button data-tab="week"><svg class="ico" aria-hidden="true"><use href="#i-week"/></svg>Weekly</button>
+        <button data-tab="missions"><svg class="ico" aria-hidden="true"><use href="#i-mission"/></svg>Missions</button>
+        <button data-tab="goals"><svg class="ico" aria-hidden="true"><use href="#i-goal"/></svg>Goals</button>
+        <button data-tab="food"><svg class="ico" aria-hidden="true"><use href="#i-food"/></svg>Food</button>
+        <button data-tab="month"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>Calendar</button>
+        <button data-tab="analytics"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Analytics</button>
+        <button data-tab="focus"><svg class="ico" aria-hidden="true"><use href="#i-focus"/></svg>Focus mode</button>
+        <button data-tab="settings"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg>Settings</button>
+      </nav>
+      <p id="quote"></p>
+      <div class="sb">
+        <div class="sbl">ADD HABIT</div>
+        <form id="add">
+        <input name="n" placeholder="New habit" maxlength="40" autocomplete="off" aria-label="New habit name">
+        <button>Add habit</button>
+        <button type="button" class="ghost" id="more">Details…</button>
+      </form>
+      </div>
+    </aside>
+    <main id="main"><p id="msg" role="alert"></p><div id="view"></div></main>
+  </div>
+  <dialog id="dlg">
+    <form id="hf">
+      <h2 id="dt">Habit</h2>
+      <label>Name<input name="name" maxlength="40"></label>
+      <label>Category<select name="cat"></select></label>
+      <label>Description<input name="desc" maxlength="120"></label>
+      <label>Preferred time<input type="time" name="time"></label>
+      <label>Schedule<select name="sched"><option value="daily">Daily</option><option value="weekly">Weekly (one day)</option><option value="custom">Custom days</option></select></label>
+      <div id="chips" class="chips"></div>
+      <label class="chk"><input type="checkbox" name="remind"> Remind me</label>
+      <label>Reminder time<input type="time" name="rt"></label>
+      <p id="fe" role="alert"></p>
+      <div class="act2"><button type="button" class="ghost" id="cancel">Cancel</button><button class="btn">Save</button></div>
+    </form>
+  </dialog>
+  <dialog id="fdlg">
+    <form id="ff" novalidate>
+      <h2 id="fdt">Log meal</h2>
+      <label>Meal<select name="type"><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option><option value="snack">Snack</option></select></label>
+      <label>Food name<input name="name" list="fooddl" maxlength="60" autocomplete="off" placeholder="Type to search the food database"></label>
+      <datalist id="fooddl"></datalist>
+      <div class="two"><label>Serving size<input name="serving" maxlength="40" placeholder="e.g. 1 cup"></label><label>Quantity<input name="qty" type="number" step="0.25" min="0.25" max="50" value="1"></label></div>
+      <div class="four"><label>Calories<input name="kcal" type="number" step="1" min="0" max="5000"></label><label>Protein g<input name="p" type="number" step="0.1" min="0" max="500"></label><label>Carbs g<input name="c" type="number" step="0.1" min="0" max="500"></label><label>Fat g<input name="f" type="number" step="0.1" min="0" max="500"></label></div>
+      <p class="mu fine">Calories and nutrients are for ONE serving.</p>
+      <p id="ftot" class="mu fine"></p><p id="fhint" class="mu fine"></p>
+      <label>Date and time<input name="at" type="datetime-local"></label>
+      <label>Notes (optional)<input name="note" maxlength="120"></label>
+      <p id="ffe" role="alert"></p>
+      <div class="act2"><button type="button" class="ghost" id="fcancel">Cancel</button><button type="button" class="ghost" id="fdelb">Delete</button><button class="btn">Save</button></div>
+    </form>
+  </dialog>
+  <dialog id="idlg">
+    <form id="ifm" novalidate>
+      <h2 id="idt">Food item</h2>
+      <label>Name<input name="name" maxlength="60" autocomplete="off"></label>
+      <label>Category<select name="cat"></select></label>
+      <label>Serving size<input name="serving" maxlength="40" placeholder="e.g. 1 cup"></label>
+      <div class="four"><label>Calories<input name="kcal" type="number" step="1" min="0" max="5000"></label><label>Protein g<input name="p" type="number" step="0.1" min="0" max="500"></label><label>Carbs g<input name="c" type="number" step="0.1" min="0" max="500"></label><label>Fat g<input name="f" type="number" step="0.1" min="0" max="500"></label></div>
+      <p id="idn" class="mu fine"></p><p id="ife" role="alert"></p>
+      <div class="act2"><button type="button" class="ghost" id="icancel">Cancel</button><button type="button" class="ghost" id="ireset">Reset to default</button><button type="button" class="ghost" id="idel">Delete</button><button class="btn">Save</button></div>
+    </form>
+  </dialog>
+  <script src="js/app.js"></script>
+  <script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
